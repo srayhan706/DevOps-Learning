@@ -77,10 +77,12 @@ minikube service task-api -n task-app --url
 
 **1. Load balancing between Pods.** The `/` endpoint returns the Pod name:
 ```bash
-kubectl run curl --rm -it --image=curlimages/curl -n task-app --restart=Never -- \
-  sh -c 'for i in 1 2 3 4 5 6; do curl -s http://task-api/; echo; done'
+kubectl run curl --rm -i --image=curlimages/curl -n task-app --restart=Never --quiet -- \
+  sh -c 'sleep 2; for i in $(seq 1 10); do curl -s http://task-api/ | grep -o "task-api-[a-z0-9-]*"; done' \
+  | sort | uniq -c
 ```
-You'll see two different `hostname` values. (`kubectl port-forward` sticks to one Pod, so test from inside the cluster.)
+You'll see the 10 requests split across both Pods, e.g. `3 task-api-...-8frb6` / `7 task-api-...-d8pnt`.
+(`kubectl port-forward` sticks to one Pod, so test from inside the cluster.)
 
 **2. Self-healing.** Delete an API Pod and watch Kubernetes replace it:
 ```bash
