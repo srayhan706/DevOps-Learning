@@ -1,0 +1,12 @@
+# ConfigMap = non-secret settings, injected into containers as environment variables.
+# This replaces the non-password lines of the .env file used by Docker Compose.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+  namespace: task-app
+data:
+  POSTGRES_DB: appdb
+  POSTGRES_HOST: postgres   # the name of the postgres Service (Kubernetes DNS resolves it)
+  POSTGRES_PORT: "5432"
+  APP_ENV: kubernetes

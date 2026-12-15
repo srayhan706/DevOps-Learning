@@ -1,0 +1,80 @@
+# --- Service -----------------------------------------------------------------
+# Gives the database a stable DNS name: "postgres" (inside the namespace).
+# clusterIP: None makes it "headless": the name resolves straight to the Pod's IP,
+# which is what a StatefulSet needs.
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres
+  namespace: task-app
+spec:
+  clusterIP: None
+  selector:
+    app: postgres
+  ports:
+    - port: 5432
+      targetPort: 5432
+---
+# --- StatefulSet -------------------------------------------------------------
+# Like a Deployment, but for stateful apps: each Pod gets a fixed name (postgres-0)
+# and its own persistent disk that survives Pod restarts and deletion.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: postgres
+  namespace: task-app
+spec:
+  serviceName: postgres
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgres
+  template:
+    metadata:
+      labels:
+        app: postgres
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          ports:
+            - containerPort: 5432
+          envFrom:
+            - configMapRef:
+                name: app-config        # POSTGRES_DB
+            - secretRef:
+                name: postgres-secret   # POSTGRES_USER, POSTGRES_PASSWORD
+          env:
+            # Store data in a subfolder of the volume (avoids "directory not empty" errors on some disks)
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          volumeMounts:
+            - name: postgres-data
+              mountPath: /var/lib/postgresql/data
+          # Same idea as the Docker Compose healthcheck
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            exec:
+              command: ["sh", "-c", "pg_isready -U \"$POSTGRES_USER\" -d \"$POSTGRES_DB\""]
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 512Mi
+  # Creates a PersistentVolumeClaim (a request for disk) per Pod: postgres-data-postgres-0
+  # This replaces the "postgres_data" volume from Docker Compose.
+  volumeClaimTemplates:
+    - metadata:
+        name: postgres-data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: 1Gi

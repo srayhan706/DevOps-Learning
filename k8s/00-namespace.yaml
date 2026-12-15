@@ -1,0 +1,6 @@
+# A Namespace is a folder for Kubernetes objects.
+# Everything for this app lives in "task-app", so it is easy to list and to delete it all at once.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: task-app

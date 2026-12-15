@@ -96,9 +96,11 @@ docker compose exec db psql -U postgres -d appdb    # open a Postgres shell
 docker compose ps                                   # container status
 ```
 
-## Kubernetes roadmap
+## Kubernetes
 
-Each part of this project will become a Kubernetes object:
+To run this project on Kubernetes (minikube), see **[k8s/README.md](k8s/README.md)**.
+
+Each Docker Compose part maps to a Kubernetes object:
 
 | Docker Compose                  | Kubernetes                              |
 |---------------------------------|-----------------------------------------|
